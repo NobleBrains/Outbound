@@ -55,7 +55,8 @@ public class OutboundConfig {
     public double dragonResistancePerExtraPlayer = 0.25;
     public boolean enableShulkerBoxPickBlock = true;
     public boolean enableXpBottling = false;
-    public int xpBottlingCost = 25;
+    public int xpBottlingCost = 14;
+    public boolean enableNetheriteNoBreak = true;
 
     // Debugging
     public boolean debugLogging = false;

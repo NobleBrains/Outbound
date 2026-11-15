@@ -30,6 +30,6 @@ class XpBottlingTest {
     @Test
     void xpBottlingDefaultsAreBalancedAndDisabled() {
         assertFalse(OutboundConfig.get().enableXpBottling);
-        assertEquals(25, OutboundConfig.get().xpBottlingCost);
+        assertEquals(14, OutboundConfig.get().xpBottlingCost);
     }
 }

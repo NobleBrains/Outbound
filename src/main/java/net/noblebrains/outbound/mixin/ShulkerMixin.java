@@ -105,11 +105,6 @@ public abstract class ShulkerMixin {
                         && !ShulkerTeleportHelper.hasLineOfSight(shulker.level(), shulker.blockPosition(), candidate, shulker)) {
                     return null;
                 }
-
-                int maxGroundDist = config.shulkerMaxGroundDistance;
-                if (maxGroundDist >= 0 && !ShulkerTeleportHelper.hasGroundWithin(shulker.level(), candidate, maxGroundDist)) {
-                    return null;
-                }
             }
         }
 

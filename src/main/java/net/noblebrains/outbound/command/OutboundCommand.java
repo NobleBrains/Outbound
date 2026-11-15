@@ -7,9 +7,11 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.noblebrains.outbound.config.OutboundConfig;
 import net.noblebrains.outbound.motd.MotdHelper;
 import net.noblebrains.outbound.nametag.PlayerNametagHelper;
+import net.noblebrains.outbound.netherite.NetheriteNoBreakHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 public class OutboundCommand {
 
@@ -41,7 +43,8 @@ public class OutboundCommand {
                 .then(createDragonFlightFixCommand())
                 .then(createDragonScalingCommand())
                 .then(createShulkerPickBlockCommand())
-                .then(createXpBottlingCommand());
+                .then(createXpBottlingCommand())
+                .then(createNetheriteNoBreakCommand());
 
         dispatcher.register(outboundRoot);
     }
@@ -67,7 +70,8 @@ public class OutboundCommand {
                 "\u00a7e/outbound dragonFlightFix [bool|toggle] \u00a77- Dragon flight fix (26.4 backport): " + (cfg.fixEnderDragonFlight ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound dragonScaling [bool|toggle] \u00a77- Dragon multiplayer scaling: " + (cfg.enableDragonMultiplayerScaling ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound shulkerPickBlock [bool|toggle] \u00a77- Shulker box pick-block: " + (cfg.enableShulkerBoxPickBlock ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
-                "\u00a7e/outbound xpBottling [bool|toggle] \u00a77- XP bottling (" + cfg.xpBottlingCost + " XP): " + (cfg.enableXpBottling ? "\u00a7aENABLED" : "\u00a7cDISABLED")
+                "\u00a7e/outbound xpBottling [bool|toggle] \u00a77- XP bottling (" + cfg.xpBottlingCost + " XP): " + (cfg.enableXpBottling ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
+                "\u00a7e/outbound netheriteNoBreak [bool|toggle] \u00a77- Netherite no-break: " + (cfg.enableNetheriteNoBreak ? "\u00a7aENABLED" : "\u00a7cDISABLED")
         ), false);
         return 1;
     }
@@ -459,6 +463,36 @@ public class OutboundCommand {
         OutboundConfig.get().enableXpBottling = enabled;
         OutboundConfig.save();
         source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set XP bottling to: " + enabled + (enabled ? " (\u00a7aENABLED\u00a7r)" : " (\u00a7cDISABLED\u00a7r)")), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> createNetheriteNoBreakCommand() {
+        return Commands.literal("netheriteNoBreak")
+                .executes(ctx -> executeQueryNetheriteNoBreak(ctx.getSource()))
+                .then(Commands.literal("toggle")
+                        .executes(ctx -> executeSetNetheriteNoBreak(ctx.getSource(), !OutboundConfig.get().enableNetheriteNoBreak)))
+                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                        .executes(ctx -> executeSetNetheriteNoBreak(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                );
+    }
+
+    private static int executeQueryNetheriteNoBreak(CommandSourceStack source) {
+        boolean enabled = OutboundConfig.get().enableNetheriteNoBreak;
+        source.sendSuccess(() -> Component.literal("\u00a76[Outbound] Netherite no-break: " + (enabled ? "\u00a7aENABLED" : "\u00a7cDISABLED")), false);
+        return 1;
+    }
+
+    private static int executeSetNetheriteNoBreak(CommandSourceStack source, boolean enabled) {
+        OutboundConfig.get().enableNetheriteNoBreak = enabled;
+        OutboundConfig.save();
+        for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
+            if (enabled) {
+                NetheriteNoBreakHelper.syncPlayerInventory(player);
+            } else {
+                NetheriteNoBreakHelper.restoreInventoryIfDisabled(player);
+            }
+        }
+        source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set Netherite no-break to: " + enabled + (enabled ? " (\u00a7aENABLED\u00a7r)" : " (\u00a7cDISABLED\u00a7r)")), true);
         return 1;
     }
 }
