@@ -2,8 +2,17 @@ package net.noblebrains.outbound.netherite;
 
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.RegistryOps;
+import net.noblebrains.outbound.OutboundMod;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -17,12 +26,19 @@ import net.minecraft.world.item.component.Tool;
 import net.noblebrains.outbound.config.OutboundConfig;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 public final class NetheriteNoBreakHelper {
 
     public static final String BROKEN_TAG = "outbound_broken";
+    public static final String ORIGINAL_ATTRIBUTES_TAG = "outbound_original_attributes";
+    public static final String ORIGINAL_TOOL_TAG = "outbound_original_tool";
+    private static final String REMOVED_SUFFIX = "_removed";
     private static final Tool BROKEN_TOOL = new Tool(List.of(), 1.0f, 1, true);
+
+    private static volatile HolderLookup.Provider registries;
 
     private static Set<Item> protectedItems;
     private static Set<Item> rightClickBlockTools;
@@ -62,6 +78,10 @@ public final class NetheriteNoBreakHelper {
     }
 
     public static void register() {
+        // Registry access is needed to (de)serialize Tool components (block holder sets) for backups.
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> registries = server.registryAccess());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> registries = null);
+
         UseItemCallback.EVENT.register((player, level, hand) -> {
             if (level.isClientSide() || player.hasInfiniteMaterials()) {
                 return InteractionResult.PASS;
@@ -131,38 +151,96 @@ public final class NetheriteNoBreakHelper {
     }
 
     private static void applyBrokenComponents(ItemStack stack) {
+        boolean hasDefaultTool = stack.getItem().components().has(DataComponents.TOOL);
+
+        // Back up customized components (e.g. from commands or datapacks) so repairing restores them exactly.
+        CompoundTag backup = new CompoundTag();
+        backupIfCustomized(stack, DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.CODEC, ORIGINAL_ATTRIBUTES_TAG, backup);
+        if (hasDefaultTool) {
+            backupIfCustomized(stack, DataComponents.TOOL, Tool.CODEC, ORIGINAL_TOOL_TAG, backup);
+        }
+
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
-        if (stack.getItem().components().has(DataComponents.TOOL)) {
+        if (hasDefaultTool) {
             stack.set(DataComponents.TOOL, BROKEN_TOOL);
         }
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(BROKEN_TAG, true));
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.merge(backup);
+            tag.putBoolean(BROKEN_TAG, true);
+        });
     }
 
     private static void restoreOriginalComponents(ItemStack stack) {
-        Item item = stack.getItem();
-        ItemAttributeModifiers defaultModifiers = item.components().get(DataComponents.ATTRIBUTE_MODIFIERS);
-        if (defaultModifiers != null) {
-            stack.set(DataComponents.ATTRIBUTE_MODIFIERS, defaultModifiers);
-        } else {
-            stack.remove(DataComponents.ATTRIBUTE_MODIFIERS);
-        }
+        CustomData existingData = stack.get(DataComponents.CUSTOM_DATA);
+        CompoundTag data = existingData != null ? existingData.copyTag() : new CompoundTag();
 
-        if (item.components().has(DataComponents.TOOL)) {
-            Tool defaultTool = item.components().get(DataComponents.TOOL);
-            if (defaultTool != null) {
-                stack.set(DataComponents.TOOL, defaultTool);
-            }
+        restoreComponent(stack, DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.CODEC, ORIGINAL_ATTRIBUTES_TAG, data);
+        if (stack.getItem().components().has(DataComponents.TOOL)) {
+            restoreComponent(stack, DataComponents.TOOL, Tool.CODEC, ORIGINAL_TOOL_TAG, data);
         }
 
         CustomData existing = stack.get(DataComponents.CUSTOM_DATA);
         if (existing != null) {
             CompoundTag updated = existing.copyTag();
             updated.remove(BROKEN_TAG);
+            updated.remove(ORIGINAL_ATTRIBUTES_TAG);
+            updated.remove(ORIGINAL_ATTRIBUTES_TAG + REMOVED_SUFFIX);
+            updated.remove(ORIGINAL_TOOL_TAG);
+            updated.remove(ORIGINAL_TOOL_TAG + REMOVED_SUFFIX);
             if (updated.isEmpty()) {
                 stack.remove(DataComponents.CUSTOM_DATA);
             } else {
                 stack.set(DataComponents.CUSTOM_DATA, CustomData.of(updated));
             }
+        }
+    }
+
+    private static DynamicOps<Tag> ops() {
+        HolderLookup.Provider lookup = registries;
+        return lookup != null ? RegistryOps.create(NbtOps.INSTANCE, lookup) : NbtOps.INSTANCE;
+    }
+
+    /**
+     * Stores the stack's current value of {@code type} under {@code key} if it differs from the item default.
+     * A component that was explicitly removed from the stack is recorded with a "_removed" flag.
+     */
+    private static <T> void backupIfCustomized(ItemStack stack, DataComponentType<T> type, Codec<T> codec, String key, CompoundTag out) {
+        T current = stack.get(type);
+        T defaultValue = stack.getItem().components().get(type);
+        if (Objects.equals(current, defaultValue)) {
+            return;
+        }
+        if (current == null) {
+            out.putBoolean(key + REMOVED_SUFFIX, true);
+            return;
+        }
+        codec.encodeStart(ops(), current)
+                .resultOrPartial(error -> OutboundMod.LOGGER.warn("Could not back up {} of broken Netherite item: {}", key, error))
+                .ifPresent(encoded -> out.put(key, encoded));
+    }
+
+    /**
+     * Restores {@code type} from the backup under {@code key}, falling back to the item default.
+     */
+    private static <T> void restoreComponent(ItemStack stack, DataComponentType<T> type, Codec<T> codec, String key, CompoundTag data) {
+        if (data.getBooleanOr(key + REMOVED_SUFFIX, false)) {
+            stack.remove(type);
+            return;
+        }
+        Tag saved = data.get(key);
+        if (saved != null) {
+            Optional<T> decoded = codec.parse(ops(), saved)
+                    .resultOrPartial(error -> OutboundMod.LOGGER.warn("Could not restore {} of repaired Netherite item: {}", key, error));
+            if (decoded.isPresent()) {
+                stack.set(type, decoded.get());
+                return;
+            }
+        }
+        T defaultValue = stack.getItem().components().get(type);
+        if (defaultValue != null) {
+            stack.set(type, defaultValue);
+        } else {
+            stack.remove(type);
         }
     }
 

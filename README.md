@@ -57,6 +57,7 @@ Allows players to attach a lead to other players:
 Server administrators can manage access to the End dimension:
 * **End Entry Toggle:** Enable or disable player entry through End Portals. When disabled, portal entry is canceled.
 * **Optional Chat Notification:** Configure whether players receive an informative message when attempting to enter a disabled End portal.
+* **Teleports:** While End entry is disabled, non-operators also cannot be teleported into the End (e.g. via `/tp` or `/execute in`). Operators are exempt, and leaving the End is always allowed.
 * **Eye Tracking:** When disabled, thrown Eyes of Ender fly in randomized 360-degree directions rather than locating Strongholds, allowing progression gating without disabling the End dimension entirely.
 
 ### AFK System
@@ -78,13 +79,31 @@ Server administrators can manage access to the End dimension:
 ### Server MOTD Command
 * Inspect and modify the multiplayer server list MOTD in real time using `/outbound motd <text>`.
 * Supports standard color formatting codes (`&a`, `&6`, `&l`, etc.) and multi-line breaks (`\n`).
-* Automatically persists changes to `server.properties` on dedicated servers without requiring a server reboot.
+* Changes apply instantly without a server reboot. They are not written to `server.properties`, so the MOTD resets after a restart; set `motd` there to make it permanent.
 
 ### Farmland and Combat Tweaks
-* **Farmland Protection:** Players wearing boots enchanted with Feather Falling will not trample farmland crops when jumping or landing.
+* **Farmland Protection:** Boots enchanted with Feather Falling reduce the chance of trampling farmland by 25% per level, so Feather Falling IV fully prevents trampling. Mounts ridden by a player wearing such boots are protected as well.
 * **Snowball Knockback:** Thrown snowballs apply knockback to players, just like how it works in Bedrock Edition.
 * **Enderman Griefing Toggle:** Disable Enderman block picking and placing independently from the global `mobGriefing` gamerule.
-* **Survival Light Blocks:** Light blocks can be crafted and broken in Survival mode, displaying the light block particle when holding a light block, just like in Creative mode.
+* **Survival Light Blocks:** Light blocks can be crafted (glass around a torch, copper ingot below) and broken in Survival mode, displaying the light block particle when holding a light block, just like in Creative mode. Right-clicking a placed light block while holding one cycles its light level. Broken light blocks always drop as level 15, so only one kind of light item exists in survival.
+
+### Ender Dragon Fight
+* **Flight Fix:** Backports the Minecraft 26.4 fix (MC-272431, MC-197201, MC-271336, MC-271337) that restores the dragon's intended vertical flight acceleration (0.01 → 0.1).
+* **Multiplayer Scaling:** The dragon takes less damage the more players are fighting it (alive, non-spectator players in the End within `dragonKillAdvancementRadius` of 0,0). With the default factor of `0.25`, the damage multiplier is `1 / (1 + 0.25 × (players − 1))`: 2 players → 80%, 3 → 67%, 5 → 50%.
+* **Shared Kill Advancement:** Every player who damaged the dragon and is within the radius when it dies receives the *Free the End* advancement, not just the player who landed the final hit.
+
+### Shulker Box Pick Block
+* Using Pick Block (middle-click) in Survival on a block you have no matching item for pulls the stack out of a Shulker Box in your inventory (hotbar, main inventory or offhand) and selects it.
+* If the target hotbar slot is occupied, its item moves to a free inventory slot. If the inventory is full, nothing happens, so no item is ever dropped or lost.
+
+### XP Bottling (disabled by default)
+* Sneak + Right-Click with an empty Glass Bottle to store experience in a Bottle o' Enchanting, costing `xpBottlingCost` XP points (default 14) per bottle.
+* Filling bottles with water or dragon's breath still works as usual: when you look at water or stand in dragon's breath, the bottle fills normally instead.
+
+### Unbreakable Netherite
+* Netherite tools, weapons and armor (including horse and nautilus armor) stop at 1 durability instead of breaking.
+* While broken, the item loses its attributes, mining ability and enchantments (except Mending). Netherite spears cannot be used, and axes, shovels and hoes lose their right-click actions.
+* Repairing the item (anvil or Mending) restores it completely, including any custom attributes or tool properties it had before breaking.
 
 ---
 
@@ -107,7 +126,13 @@ All commands are consolidated under the `/outbound` root command (requires permi
 | `/outbound snowballKnockback [bool\|toggle]` | Enables or disables snowball player knockback |
 | `/outbound featherFallingFarmland [bool\|toggle]` | Enables or disables farmland protection with Feather Falling |
 | `/outbound lightBreak [bool\|toggle]` | Enables or disables survival light block breaking |
-| `/outbound endermanGrief [bool\|toggle]` | Enables or disables Enderman block griefing |
+| `/outbound endermanGrief [bool\|toggle]` | Enables or disables Enderman grief prevention |
+| `/outbound sharedDragonAdvancement [bool\|toggle]` | Enables or disables the shared Ender Dragon kill advancement |
+| `/outbound dragonFlightFix [bool\|toggle]` | Enables or disables the Ender Dragon flight fix |
+| `/outbound dragonScaling [bool\|toggle]` | Enables or disables Ender Dragon multiplayer resistance scaling |
+| `/outbound shulkerPickBlock [bool\|toggle]` | Enables or disables picking items out of Shulker Boxes |
+| `/outbound xpBottling [bool\|toggle]` | Enables or disables XP bottling |
+| `/outbound netheriteNoBreak [bool\|toggle]` | Enables or disables unbreakable Netherite gear |
 
 ---
 
@@ -137,6 +162,15 @@ All commands are consolidated under the `/outbound` root command (requires permi
   "afkTimeoutSeconds": 300,
   "enablePlayerNametagRenaming": true,
   "enableInvisibleItemFrames": true,
+  "enableSharedDragonKillAdvancement": true,
+  "dragonKillAdvancementRadius": 200.0,
+  "fixEnderDragonFlight": true,
+  "enableDragonMultiplayerScaling": true,
+  "dragonResistancePerExtraPlayer": 0.25,
+  "enableShulkerBoxPickBlock": true,
+  "enableXpBottling": false,
+  "xpBottlingCost": 14,
+  "enableNetheriteNoBreak": true,
   "debugLogging": false
 }
 ```
@@ -149,4 +183,4 @@ Requires Java 25:
 ```bash
 JAVA_HOME=/path/to/jdk-25 ./gradlew build
 ```
-The compiled jar will be available at `build/libs/outbound-1.0.0.jar`.
+The compiled jar will be available at `build/libs/outbound-1.0.1-beta.6.jar` (the file name always follows `mod_version` in `gradle.properties`).

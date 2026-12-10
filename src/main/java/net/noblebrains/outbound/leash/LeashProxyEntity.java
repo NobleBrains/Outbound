@@ -98,6 +98,15 @@ public final class LeashProxyEntity extends Turtle implements Leashable {
         super.discard();
     }
 
+    /**
+     * The proxy only exists while a player is leashed; it must never be written to chunk data,
+     * otherwise a server stop or chunk unload leaves an invisible, invulnerable turtle behind.
+     */
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
+
     @Override
     public float getHealth() {
         return 1.0F;

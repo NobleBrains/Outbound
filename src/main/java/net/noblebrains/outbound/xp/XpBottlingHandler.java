@@ -10,6 +10,14 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.AreaEffectCloud;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.noblebrains.outbound.config.OutboundConfig;
 
 public final class XpBottlingHandler {
@@ -38,6 +46,10 @@ public final class XpBottlingHandler {
         }
         ItemStack held = player.getItemInHand(hand);
         if (!held.is(Items.GLASS_BOTTLE)) {
+            return false;
+        }
+        if (wouldVanillaFillBottle(player)) {
+            // Let vanilla fill the bottle with water / dragon's breath instead of bottling XP.
             return false;
         }
 
@@ -81,6 +93,28 @@ public final class XpBottlingHandler {
                 0.85f
         );
         return true;
+    }
+
+    /**
+     * Mirrors the checks of vanilla {@code BottleItem#use}: a glass bottle fills from a nearby dragon's breath
+     * cloud, or from a water source block the player is looking at within interaction range.
+     */
+    public static boolean wouldVanillaFillBottle(ServerPlayer player) {
+        Level level = player.level();
+        boolean dragonBreathNearby = !level.getEntitiesOfClass(
+                AreaEffectCloud.class,
+                player.getBoundingBox().inflate(2.0),
+                cloud -> cloud.isAlive() && cloud.getOwner() instanceof EnderDragon
+        ).isEmpty();
+        if (dragonBreathNearby) {
+            return true;
+        }
+
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
+        BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
+        return hit.getType() == HitResult.Type.BLOCK
+                && level.getFluidState(hit.getBlockPos()).is(FluidTags.WATER);
     }
 
     public static int getPlayerXp(Player player) {
