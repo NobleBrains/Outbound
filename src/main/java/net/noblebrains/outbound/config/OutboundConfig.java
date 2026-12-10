@@ -39,7 +39,9 @@ public class OutboundConfig {
     public boolean allowEndEntry = true;
     public boolean showEndClosedMessage = false;
     public boolean allowEnderEyeTracking = true;
-    public boolean enableSnowballPlayerKnockback = true;
+    //? if <26.4 {
+    /*public boolean enableSnowballPlayerKnockback = true;
+    *///?}
     public boolean enablePlayerLeashing = true;
     public double playerLeashDistanceMin = 4.0;
     public double playerLeashDistanceMax = 10.0;
@@ -50,7 +52,9 @@ public class OutboundConfig {
     public boolean enableInvisibleItemFrames = true;
     public boolean enableSharedDragonKillAdvancement = true;
     public double dragonKillAdvancementRadius = 200.0;
-    public boolean fixEnderDragonFlight = true;
+    //? if <26.4 {
+    /*public boolean fixEnderDragonFlight = true;
+    *///?}
     public boolean enableDragonMultiplayerScaling = true;
     public double dragonResistancePerExtraPlayer = 0.25;
     public boolean enableShulkerBoxPickBlock = true;

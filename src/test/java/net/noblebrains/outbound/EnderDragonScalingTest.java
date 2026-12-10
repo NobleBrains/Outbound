@@ -8,12 +8,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class EnderDragonScalingTest {
 
-    @Test
+    //? if <26.4 {
+    /*@Test
     @DisplayName("Verify 26.4 Snapshot 8 Ender Dragon vertical flight acceleration fix")
     void testVerticalFlightAcceleration() {
         assertEquals(0.1D, EnderDragonScalingHelper.getVerticalFlightAcceleration(true, 0.01D), 1e-6);
         assertEquals(0.01D, EnderDragonScalingHelper.getVerticalFlightAcceleration(false, 0.01D), 1e-6);
     }
+    *///?}
 
     @Test
     @DisplayName("Verify Option A diminishing returns damage multiplier by player count")

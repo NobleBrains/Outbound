@@ -26,8 +26,8 @@ jobs:
       - name: Grant Execute Permission for Gradle Wrapper
         run: chmod +x gradlew
 
-      - name: Build with Gradle
-        run: ./gradlew build
+      - name: Build and test all Minecraft versions
+        run: ./gradlew buildAndCollect
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

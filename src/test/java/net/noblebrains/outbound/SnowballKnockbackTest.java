@@ -1,6 +1,7 @@
 package net.noblebrains.outbound;
 
-import net.noblebrains.outbound.config.OutboundConfig;
+//? if <26.4 {
+/*import net.noblebrains.outbound.config.OutboundConfig;
 import net.noblebrains.outbound.snowball.SnowballKnockbackHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -53,3 +54,4 @@ public class SnowballKnockbackTest {
         assertFalse(SnowballKnockbackHelper.canApplyZeroDamageKnockback(false, true, true, false, false));
     }
 }
+*///?}

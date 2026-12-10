@@ -9,18 +9,22 @@ import net.noblebrains.outbound.config.OutboundConfig;
 
 public final class EnderDragonScalingHelper {
 
-    public static final double FIXED_VERTICAL_ACCELERATION = 0.1D;
+    //? if <26.4 {
+    /*public static final double FIXED_VERTICAL_ACCELERATION = 0.1D;
+    *///?}
 
     private EnderDragonScalingHelper() {
     }
 
-    /**
+    //? if <26.4 {
+    /*/^*
      * Backports the 26.4 Snapshot 8 fix (MC-272431 / MC-197201 / MC-271336 / MC-271337)
      * restoring the Ender Dragon's vertical flight acceleration multiplier from 0.01 to 0.1.
-     */
+     ^/
     public static double getVerticalFlightAcceleration(boolean fixEnabled, double vanillaValue) {
         return fixEnabled ? FIXED_VERTICAL_ACCELERATION : vanillaValue;
     }
+    *///?}
 
     /**
      * Option A (Diminishing Returns):

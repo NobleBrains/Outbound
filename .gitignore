@@ -11,3 +11,4 @@ Chat.txt
 
 .env
 *.env
+run/

@@ -4,6 +4,8 @@ Outbound is a server-side utility and gameplay adjustment mod for Minecraft Fabr
 
 Because Outbound runs entirely on the server, players can join using standard, unmodded vanilla Minecraft clients.
 
+**Supported Minecraft versions:** 26.3 and 26.4. Each release ships one jar per Minecraft version (`outbound-<version>+<minecraft>.jar`).
+
 ---
 
 ## Why Outbound?
@@ -83,12 +85,12 @@ Server administrators can manage access to the End dimension:
 
 ### Farmland and Combat Tweaks
 * **Farmland Protection:** Boots enchanted with Feather Falling reduce the chance of trampling farmland by 25% per level, so Feather Falling IV fully prevents trampling. Mounts ridden by a player wearing such boots are protected as well.
-* **Snowball Knockback:** Thrown snowballs apply knockback to players, just like how it works in Bedrock Edition.
+* **Snowball Knockback (26.3 only):** Thrown snowballs apply knockback to players, just like how it works in Bedrock Edition. Minecraft 26.4 does this natively, so the feature is not part of the 26.4 build.
 * **Enderman Griefing Toggle:** Disable Enderman block picking and placing independently from the global `mobGriefing` gamerule.
 * **Survival Light Blocks:** Light blocks can be crafted (glass around a torch, copper ingot below) and broken in Survival mode, displaying the light block particle when holding a light block, just like in Creative mode. Right-clicking a placed light block while holding one cycles its light level. Broken light blocks always drop as level 15, so only one kind of light item exists in survival.
 
 ### Ender Dragon Fight
-* **Flight Fix:** Backports the Minecraft 26.4 fix (MC-272431, MC-197201, MC-271336, MC-271337) that restores the dragon's intended vertical flight acceleration (0.01 → 0.1).
+* **Flight Fix (26.3 only):** Backports the Minecraft 26.4 fix (MC-272431, MC-197201, MC-271336, MC-271337) that restores the dragon's intended vertical flight acceleration (0.01 → 0.1). Not part of the 26.4 build, where vanilla already includes it.
 * **Multiplayer Scaling:** The dragon takes less damage the more players are fighting it (alive, non-spectator players in the End within `dragonKillAdvancementRadius` of 0,0). With the default factor of `0.25`, the damage multiplier is `1 / (1 + 0.25 × (players − 1))`: 2 players → 80%, 3 → 67%, 5 → 50%.
 * **Shared Kill Advancement:** Every player who damaged the dragon and is within the radius when it dies receives the *Free the End* advancement, not just the player who landed the final hit.
 
@@ -123,12 +125,12 @@ All commands are consolidated under the `/outbound` root command (requires permi
 | `/outbound playerNametag [bool\|toggle]` | Enables or disables Name Tag player renaming |
 | `/outbound invisibleItemFrames [bool\|toggle]` | Enables or disables invisible Item Frames |
 | `/outbound playerLeashing [bool\|toggle]` | Enables or disables player leashing |
-| `/outbound snowballKnockback [bool\|toggle]` | Enables or disables snowball player knockback |
+| `/outbound snowballKnockback [bool\|toggle]` | Enables or disables snowball player knockback (26.3 only) |
 | `/outbound featherFallingFarmland [bool\|toggle]` | Enables or disables farmland protection with Feather Falling |
 | `/outbound lightBreak [bool\|toggle]` | Enables or disables survival light block breaking |
 | `/outbound endermanGrief [bool\|toggle]` | Enables or disables Enderman grief prevention |
 | `/outbound sharedDragonAdvancement [bool\|toggle]` | Enables or disables the shared Ender Dragon kill advancement |
-| `/outbound dragonFlightFix [bool\|toggle]` | Enables or disables the Ender Dragon flight fix |
+| `/outbound dragonFlightFix [bool\|toggle]` | Enables or disables the Ender Dragon flight fix (26.3 only) |
 | `/outbound dragonScaling [bool\|toggle]` | Enables or disables Ender Dragon multiplayer resistance scaling |
 | `/outbound shulkerPickBlock [bool\|toggle]` | Enables or disables picking items out of Shulker Boxes |
 | `/outbound xpBottling [bool\|toggle]` | Enables or disables XP bottling |
@@ -137,6 +139,8 @@ All commands are consolidated under the `/outbound` root command (requires permi
 ---
 
 ## Configuration (`config/outbound.json`)
+
+`enableSnowballPlayerKnockback` and `fixEnderDragonFlight` only exist on 26.3; the 26.4 build ignores them.
 
 ```json
 {
@@ -179,8 +183,10 @@ All commands are consolidated under the `/outbound` root command (requires permi
 
 ## Building & Testing
 
-Requires Java 25:
+Outbound uses [Stonecutter](https://stonecutter.kikugie.dev/) to build every supported Minecraft version from one source tree. Requires Java 25:
 ```bash
-JAVA_HOME=/path/to/jdk-25 ./gradlew build
+JAVA_HOME=/path/to/jdk-25 ./gradlew build            # build and test all versions
+JAVA_HOME=/path/to/jdk-25 ./gradlew :26.3:build      # a single version
+JAVA_HOME=/path/to/jdk-25 ./gradlew buildAndCollect  # all versions, jars copied to build/libs/
 ```
-The compiled jar will be available at `build/libs/outbound-1.0.1-beta.6.jar` (the file name always follows `mod_version` in `gradle.properties`).
+Jars are named `outbound-<mod version>+<minecraft version>.jar`. The mod version is set in `gradle.properties`, per-version dependencies in `versions/<minecraft version>/gradle.properties`.

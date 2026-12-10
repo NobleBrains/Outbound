@@ -3,13 +3,19 @@ package net.noblebrains.outbound.mixin;
 import net.noblebrains.outbound.leash.LeashImpl;
 import net.noblebrains.outbound.nametag.NametagRenamedPlayer;
 import net.noblebrains.outbound.nametag.PlayerNametagHelper;
-import net.noblebrains.outbound.snowball.SnowballKnockbackHelper;
+//? if <26.4 {
+/*import net.noblebrains.outbound.snowball.SnowballKnockbackHelper;
+*///?}
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
+//? if <26.4 {
+/*import net.minecraft.server.level.ServerLevel;
+*///?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
+//? if <26.4 {
+/*import net.minecraft.world.damagesource.DamageSource;
+*///?}
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -54,7 +60,9 @@ public abstract class PlayerMixin extends Avatar {
         }
     }
 
-    @Inject(
+    // Backport: 26.4 knocks players back via the knocks_back_players_even_with_zero_damage item tag.
+    //? if <26.4 {
+    /*@Inject(
             method = "hurtServer",
             at = @At(
                     value = "INVOKE",
@@ -73,4 +81,5 @@ public abstract class PlayerMixin extends Avatar {
             cir.setReturnValue(super.hurtServer(level, source, 0.0F));
         }
     }
+    *///?}
 }

@@ -1,7 +1,7 @@
 package net.noblebrains.outbound.end;
 
 import net.noblebrains.outbound.config.OutboundConfig;
-import net.minecraft.commands.Commands;
+import net.noblebrains.outbound.compat.VersionCompat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,7 +51,7 @@ public class EndEntryHelper {
         if (player == null) {
             return false;
         }
-        return Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+        return VersionCompat.GAMEMASTERS.check(player.permissions());
     }
 
     /**

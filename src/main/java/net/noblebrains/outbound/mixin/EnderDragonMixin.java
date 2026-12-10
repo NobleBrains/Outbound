@@ -4,15 +4,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
-import net.noblebrains.outbound.config.OutboundConfig;
+//? if <26.4 {
+/*import net.noblebrains.outbound.config.OutboundConfig;
+*///?}
 import net.noblebrains.outbound.dragon.DragonDamageTracker;
 import net.noblebrains.outbound.dragon.EnderDragonScalingHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
+//? if <26.4 {
+/*import org.spongepowered.asm.mixin.injection.Constant;
+*///?}
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
+//? if <26.4 {
+/*import org.spongepowered.asm.mixin.injection.ModifyConstant;
+*///?}
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -27,10 +33,11 @@ public abstract class EnderDragonMixin implements DragonDamageTracker {
     @Unique
     private final Set<UUID> outbound$damagingPlayers = new HashSet<>();
 
-    /**
+    //? if <26.4 {
+    /*/^*
      * Backports the 26.4 Snapshot 8 Ender Dragon flight fix (MC-272431 / MC-197201 / MC-271336 / MC-271337),
      * restoring vertical flight acceleration from 0.01D to 0.1D.
-     */
+     ^/
     @ModifyConstant(method = "aiStep", constant = @Constant(doubleValue = 0.01D))
     private double outbound$fixVerticalFlightAcceleration(double original) {
         return EnderDragonScalingHelper.getVerticalFlightAcceleration(
@@ -38,6 +45,7 @@ public abstract class EnderDragonMixin implements DragonDamageTracker {
                 original
         );
     }
+    *///?}
 
     /**
      * Scales incoming damage to the Ender Dragon based on the number of active players

@@ -1,9 +1,8 @@
 package net.noblebrains.outbound.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.noblebrains.outbound.compat.VersionCompat;
 import net.noblebrains.outbound.config.OutboundConfig;
 import net.noblebrains.outbound.motd.MotdHelper;
 import net.noblebrains.outbound.nametag.PlayerNametagHelper;
@@ -17,7 +16,7 @@ public class OutboundCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> outboundRoot = Commands.literal("outbound")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(VersionCompat.GAMEMASTERS))
                 .executes(ctx -> executeStatusOverview(ctx.getSource()))
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
@@ -35,12 +34,16 @@ public class OutboundCommand {
                 .then(createPlayerNametagCommand())
                 .then(createInvisibleItemFramesCommand())
                 .then(createPlayerLeashCommand())
-                .then(createSnowballKnockbackCommand())
+                //? if <26.4 {
+                /*.then(createSnowballKnockbackCommand())
+                *///?}
                 .then(createFeatherFallingFarmlandCommand())
                 .then(createLightBreakCommand())
                 .then(createEndermanGriefCommand())
                 .then(createSharedDragonAdvancementCommand())
-                .then(createDragonFlightFixCommand())
+                //? if <26.4 {
+                /*.then(createDragonFlightFixCommand())
+                *///?}
                 .then(createDragonScalingCommand())
                 .then(createShulkerPickBlockCommand())
                 .then(createXpBottlingCommand())
@@ -62,12 +65,16 @@ public class OutboundCommand {
                 "\u00a7e/outbound playerNametag [bool|toggle] \u00a77- Name Tag renaming: " + (cfg.enablePlayerNametagRenaming ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound invisibleItemFrames [bool|toggle] \u00a77- Invisible item frames: " + (cfg.enableInvisibleItemFrames ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound playerLeashing [bool|toggle] \u00a77- Player leashing: " + (cfg.enablePlayerLeashing ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
-                "\u00a7e/outbound snowballKnockback [bool|toggle] \u00a77- Snowball knockback: " + (cfg.enableSnowballPlayerKnockback ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
+                //? if <26.4 {
+                /*"\u00a7e/outbound snowballKnockback [bool|toggle] \u00a77- Snowball knockback: " + (cfg.enableSnowballPlayerKnockback ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
+                *///?}
                 "\u00a7e/outbound featherFallingFarmland [bool|toggle] \u00a77- Farmland protection: " + (cfg.featherFallingProtectsFarmland ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound lightBreak [bool|toggle] \u00a77- Light block survival break: " + (cfg.enableLightBlockSurvivalBreak ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound endermanGrief [bool|toggle] \u00a77- Enderman grief prevention: " + (cfg.preventEndermanGrief ? "\u00a7aPREVENTED" : "\u00a7cALLOWED") + "\n" +
                 "\u00a7e/outbound sharedDragonAdvancement [bool|toggle] \u00a77- Shared Dragon kill advancement: " + (cfg.enableSharedDragonKillAdvancement ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
-                "\u00a7e/outbound dragonFlightFix [bool|toggle] \u00a77- Dragon flight fix (26.4 backport): " + (cfg.fixEnderDragonFlight ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
+                //? if <26.4 {
+                /*"\u00a7e/outbound dragonFlightFix [bool|toggle] \u00a77- Dragon flight fix (26.4 backport): " + (cfg.fixEnderDragonFlight ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
+                *///?}
                 "\u00a7e/outbound dragonScaling [bool|toggle] \u00a77- Dragon multiplayer scaling: " + (cfg.enableDragonMultiplayerScaling ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound shulkerPickBlock [bool|toggle] \u00a77- Shulker box pick-block: " + (cfg.enableShulkerBoxPickBlock ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound xpBottling [bool|toggle] \u00a77- XP bottling (" + cfg.xpBottlingCost + " XP): " + (cfg.enableXpBottling ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
@@ -79,8 +86,8 @@ public class OutboundCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> createMotdCommand() {
         return Commands.literal("motd")
                 .executes(ctx -> executeQueryMotd(ctx.getSource()))
-                .then(Commands.argument("motd", StringArgumentType.greedyString())
-                        .executes(ctx -> executeSetMotd(ctx.getSource(), StringArgumentType.getString(ctx, "motd")))
+                .then(Commands.argument("motd", VersionCompat.greedyString())
+                        .executes(ctx -> executeSetMotd(ctx.getSource(), VersionCompat.getString(ctx, "motd")))
                 );
     }
 
@@ -102,8 +109,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryEnd(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetEnd(ctx.getSource(), !OutboundConfig.get().allowEndEntry)))
-                .then(Commands.argument("allowed", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetEnd(ctx.getSource(), BoolArgumentType.getBool(ctx, "allowed")))
+                .then(Commands.argument("allowed", VersionCompat.bool())
+                        .executes(ctx -> executeSetEnd(ctx.getSource(), VersionCompat.getBool(ctx, "allowed")))
                 );
     }
 
@@ -125,8 +132,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryEndMessage(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetEndMessage(ctx.getSource(), !OutboundConfig.get().showEndClosedMessage)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetEndMessage(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetEndMessage(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -148,8 +155,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryEyeTracking(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetEyeTracking(ctx.getSource(), !OutboundConfig.get().allowEnderEyeTracking)))
-                .then(Commands.argument("allowed", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetEyeTracking(ctx.getSource(), BoolArgumentType.getBool(ctx, "allowed")))
+                .then(Commands.argument("allowed", VersionCompat.bool())
+                        .executes(ctx -> executeSetEyeTracking(ctx.getSource(), VersionCompat.getBool(ctx, "allowed")))
                 );
     }
 
@@ -171,8 +178,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryAfk(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetAfk(ctx.getSource(), !OutboundConfig.get().enableAfkSystem)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetAfk(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetAfk(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -194,8 +201,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryPlayerNametag(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetPlayerNametag(ctx.getSource(), !OutboundConfig.get().enablePlayerNametagRenaming)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetPlayerNametag(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetPlayerNametag(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -218,8 +225,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryInvisibleItemFrames(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetInvisibleItemFrames(ctx.getSource(), !OutboundConfig.get().enableInvisibleItemFrames)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetInvisibleItemFrames(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetInvisibleItemFrames(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -241,8 +248,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryPlayerLeashing(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetPlayerLeashing(ctx.getSource(), !OutboundConfig.get().enablePlayerLeashing)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetPlayerLeashing(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetPlayerLeashing(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -259,13 +266,14 @@ public class OutboundCommand {
         return 1;
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> createSnowballKnockbackCommand() {
+    //? if <26.4 {
+    /*private static LiteralArgumentBuilder<CommandSourceStack> createSnowballKnockbackCommand() {
         return Commands.literal("snowballKnockback")
                 .executes(ctx -> executeQuerySnowballKnockback(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetSnowballKnockback(ctx.getSource(), !OutboundConfig.get().enableSnowballPlayerKnockback)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetSnowballKnockback(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetSnowballKnockback(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -281,14 +289,15 @@ public class OutboundCommand {
         source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set Snowball player knockback to: " + enabled + (enabled ? " (\u00a7aENABLED\u00a7r)" : " (\u00a7cDISABLED\u00a7r)")), true);
         return 1;
     }
+    *///?}
 
     private static LiteralArgumentBuilder<CommandSourceStack> createFeatherFallingFarmlandCommand() {
         return Commands.literal("featherFallingFarmland")
                 .executes(ctx -> executeQueryFeatherFallingFarmland(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetFeatherFallingFarmland(ctx.getSource(), !OutboundConfig.get().featherFallingProtectsFarmland)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetFeatherFallingFarmland(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetFeatherFallingFarmland(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -310,8 +319,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryLightBreak(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetLightBreak(ctx.getSource(), !OutboundConfig.get().enableLightBlockSurvivalBreak)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetLightBreak(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetLightBreak(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -333,8 +342,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryEndermanGrief(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetEndermanGrief(ctx.getSource(), !OutboundConfig.get().preventEndermanGrief)))
-                .then(Commands.argument("prevented", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetEndermanGrief(ctx.getSource(), BoolArgumentType.getBool(ctx, "prevented")))
+                .then(Commands.argument("prevented", VersionCompat.bool())
+                        .executes(ctx -> executeSetEndermanGrief(ctx.getSource(), VersionCompat.getBool(ctx, "prevented")))
                 );
     }
 
@@ -356,8 +365,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQuerySharedDragonAdvancement(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetSharedDragonAdvancement(ctx.getSource(), !OutboundConfig.get().enableSharedDragonKillAdvancement)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetSharedDragonAdvancement(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetSharedDragonAdvancement(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -374,13 +383,14 @@ public class OutboundCommand {
         return 1;
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> createDragonFlightFixCommand() {
+    //? if <26.4 {
+    /*private static LiteralArgumentBuilder<CommandSourceStack> createDragonFlightFixCommand() {
         return Commands.literal("dragonFlightFix")
                 .executes(ctx -> executeQueryDragonFlightFix(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetDragonFlightFix(ctx.getSource(), !OutboundConfig.get().fixEnderDragonFlight)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetDragonFlightFix(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetDragonFlightFix(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -396,14 +406,15 @@ public class OutboundCommand {
         source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set Ender Dragon 26.4 flight fix to: " + enabled + (enabled ? " (\u00a7aENABLED\u00a7r)" : " (\u00a7cDISABLED\u00a7r)")), true);
         return 1;
     }
+    *///?}
 
     private static LiteralArgumentBuilder<CommandSourceStack> createDragonScalingCommand() {
         return Commands.literal("dragonScaling")
                 .executes(ctx -> executeQueryDragonScaling(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetDragonScaling(ctx.getSource(), !OutboundConfig.get().enableDragonMultiplayerScaling)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetDragonScaling(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetDragonScaling(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -425,8 +436,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryShulkerPickBlock(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetShulkerPickBlock(ctx.getSource(), !OutboundConfig.get().enableShulkerBoxPickBlock)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetShulkerPickBlock(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetShulkerPickBlock(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -448,8 +459,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryXpBottling(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetXpBottling(ctx.getSource(), !OutboundConfig.get().enableXpBottling)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetXpBottling(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetXpBottling(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
@@ -471,8 +482,8 @@ public class OutboundCommand {
                 .executes(ctx -> executeQueryNetheriteNoBreak(ctx.getSource()))
                 .then(Commands.literal("toggle")
                         .executes(ctx -> executeSetNetheriteNoBreak(ctx.getSource(), !OutboundConfig.get().enableNetheriteNoBreak)))
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
-                        .executes(ctx -> executeSetNetheriteNoBreak(ctx.getSource(), BoolArgumentType.getBool(ctx, "enabled")))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetNetheriteNoBreak(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
                 );
     }
 
