@@ -2,7 +2,10 @@ package net.noblebrains.outbound;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.noblebrains.outbound.sleep.SmoothSleepAccess;
+import net.noblebrains.outbound.sleep.SmoothSleepHelper;
 import net.noblebrains.outbound.command.OutboundCommand;
 import net.noblebrains.outbound.config.OutboundConfig;
 import net.noblebrains.outbound.light.LightMarkerHelper;
@@ -29,6 +32,13 @@ public class OutboundMod implements ModInitializer {
                 for (ServerPlayer player : level.players()) {
                     LightMarkerHelper.tickPlayer(player);
                 }
+            }
+        });
+
+        // Smooth Sleep changes the clock rate, which is saved with the world: hand it back on shutdown
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            for (var level : server.getAllLevels()) {
+                SmoothSleepHelper.restore(level, ((SmoothSleepAccess) level).outbound$getSmoothSleepState());
             }
         });
 

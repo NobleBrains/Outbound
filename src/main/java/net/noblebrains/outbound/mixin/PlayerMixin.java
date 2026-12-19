@@ -26,6 +26,9 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import net.minecraft.world.attribute.BedRule;
+import net.noblebrains.outbound.sleep.SmoothSleepHelper;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
@@ -82,4 +85,16 @@ public abstract class PlayerMixin extends Avatar {
         }
     }
     *///?}
+
+    /** While Smooth Sleep runs towards the morning, the dawn must not wake players early: vanilla's wake-up at time 0 does it. */
+    @Redirect(
+            method = "tick",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/attribute/BedRule;canSleep(Lnet/minecraft/world/level/Level;)Z"
+            )
+    )
+    private boolean outbound$stayInBedUntilMorning(BedRule rule, Level level) {
+        return rule.canSleep(level) || SmoothSleepHelper.holdsInBed(level);
+    }
 }

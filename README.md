@@ -4,7 +4,7 @@ Outbound is a server-side utility and gameplay adjustment mod for Minecraft Fabr
 
 Because Outbound runs entirely on the server, players can join using standard, unmodded vanilla Minecraft clients.
 
-**Supported Minecraft versions:** 26.3 and 26.4. Each release ships one jar per Minecraft version (`outbound-<version>+<minecraft>.jar`).
+**Supported Minecraft versions:** 26.3 and 26.4.1. Each release ships one jar per Minecraft version (`outbound-<version>+<minecraft>.jar`).
 
 ---
 
@@ -107,6 +107,15 @@ Server administrators can manage access to the End dimension:
 * While broken, the item loses its attributes, mining ability and enchantments (except Mending). Netherite spears cannot be used, and axes, shovels and hoes lose their right-click actions.
 * Repairing the item (anvil or Mending) restores it completely, including any custom attributes or tool properties it had before breaking.
 
+### Smooth Sleep
+Instead of vanilla's instant skip to the morning, the sky runs through the rest of the night while players sleep:
+* **Same length as vanilla:** One player alone needs about 5.5 seconds from lying down to waking up (vanilla: 5 seconds). The clock gets up to speed within a second and brakes shortly before the morning.
+* **Vanilla ending:** At the end vanilla's own wake-up takes over. Everybody wakes up at time 0, the day counter advances by exactly one day, and rain or thunder is cleared, all exactly as without the mod. The dawn does not wake players earlier.
+* **Scales with players:** The more of the players required by the vanilla `players_sleeping_percentage` game rule are in bed, the faster it goes. With all required players asleep the top speed is reached. If too few are asleep, the clock still speeds up a little, but nobody is skipped to the morning (as in vanilla) and they wake with the dawn.
+* **Players coming and going:** The speed follows the number of sleepers continuously. It rises quickly when more players lie down and falls within half a second when players get up or join (which raises the number of required sleepers). If everybody gets up, the clock is back to normal speed at once.
+* **Safe with other settings:** Only the night half of the day is sped up, `advance_time` and a changed `/time rate` are respected, and the clock rate is given back when everybody gets up, when the feature is switched off or when the server stops.
+* **Tunable:** `smoothSleep minSpeed|maxSpeed|rampTicks` set the speed with one of many required sleepers, the top speed and the ramp-up time.
+
 ---
 
 ## Commands
@@ -135,6 +144,9 @@ All commands are consolidated under the `/outbound` root command (requires permi
 | `/outbound shulkerPickBlock [bool\|toggle]` | Enables or disables picking items out of Shulker Boxes |
 | `/outbound xpBottling [bool\|toggle]` | Enables or disables XP bottling |
 | `/outbound netheriteNoBreak [bool\|toggle]` | Enables or disables unbreakable Netherite gear |
+| `/outbound smoothSleep [bool\|toggle]` | Enables or disables Smooth Sleep |
+| `/outbound smoothSleep minSpeed\|maxSpeed <1-1000>` | Time speed (1 = vanilla) with one required sleeper / with all required sleepers |
+| `/outbound smoothSleep rampTicks <1-600>` | Ticks until the full speed is reached |
 
 ---
 
@@ -175,6 +187,10 @@ All commands are consolidated under the `/outbound` root command (requires permi
   "enableXpBottling": false,
   "xpBottlingCost": 14,
   "enableNetheriteNoBreak": true,
+  "enableSmoothSleep": true,
+  "smoothSleepMinSpeed": 40,
+  "smoothSleepMaxSpeed": 200,
+  "smoothSleepRampTicks": 20,
   "debugLogging": false
 }
 ```

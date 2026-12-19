@@ -47,7 +47,8 @@ public class OutboundCommand {
                 .then(createDragonScalingCommand())
                 .then(createShulkerPickBlockCommand())
                 .then(createXpBottlingCommand())
-                .then(createNetheriteNoBreakCommand());
+                .then(createNetheriteNoBreakCommand())
+                .then(createSmoothSleepCommand());
 
         dispatcher.register(outboundRoot);
     }
@@ -78,7 +79,8 @@ public class OutboundCommand {
                 "\u00a7e/outbound dragonScaling [bool|toggle] \u00a77- Dragon multiplayer scaling: " + (cfg.enableDragonMultiplayerScaling ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound shulkerPickBlock [bool|toggle] \u00a77- Shulker box pick-block: " + (cfg.enableShulkerBoxPickBlock ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
                 "\u00a7e/outbound xpBottling [bool|toggle] \u00a77- XP bottling (" + cfg.xpBottlingCost + " XP): " + (cfg.enableXpBottling ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
-                "\u00a7e/outbound netheriteNoBreak [bool|toggle] \u00a77- Netherite no-break: " + (cfg.enableNetheriteNoBreak ? "\u00a7aENABLED" : "\u00a7cDISABLED")
+                "\u00a7e/outbound netheriteNoBreak [bool|toggle] \u00a77- Netherite no-break: " + (cfg.enableNetheriteNoBreak ? "\u00a7aENABLED" : "\u00a7cDISABLED") + "\n" +
+                "\u00a7e/outbound smoothSleep [bool|toggle|minSpeed|maxSpeed|rampTicks] \u00a77- Smooth sleep: " + (cfg.enableSmoothSleep ? "\u00a7aENABLED" : "\u00a7cDISABLED")
         ), false);
         return 1;
     }
@@ -504,6 +506,51 @@ public class OutboundCommand {
             }
         }
         source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set Netherite no-break to: " + enabled + (enabled ? " (\u00a7aENABLED\u00a7r)" : " (\u00a7cDISABLED\u00a7r)")), true);
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> createSmoothSleepCommand() {
+        return Commands.literal("smoothSleep")
+                .executes(ctx -> executeQuerySmoothSleep(ctx.getSource()))
+                .then(Commands.literal("toggle")
+                        .executes(ctx -> executeSetSmoothSleep(ctx.getSource(), !OutboundConfig.get().enableSmoothSleep)))
+                .then(Commands.literal("minSpeed")
+                        .then(Commands.argument("speed", VersionCompat.integer(1, 1000))
+                                .executes(ctx -> executeSetSmoothSleepValue(ctx.getSource(), "minSpeed", VersionCompat.getInteger(ctx, "speed")))))
+                .then(Commands.literal("maxSpeed")
+                        .then(Commands.argument("speed", VersionCompat.integer(1, 1000))
+                                .executes(ctx -> executeSetSmoothSleepValue(ctx.getSource(), "maxSpeed", VersionCompat.getInteger(ctx, "speed")))))
+                .then(Commands.literal("rampTicks")
+                        .then(Commands.argument("ticks", VersionCompat.integer(1, 600))
+                                .executes(ctx -> executeSetSmoothSleepValue(ctx.getSource(), "rampTicks", VersionCompat.getInteger(ctx, "ticks")))))
+                .then(Commands.argument("enabled", VersionCompat.bool())
+                        .executes(ctx -> executeSetSmoothSleep(ctx.getSource(), VersionCompat.getBool(ctx, "enabled")))
+                );
+    }
+
+    private static int executeQuerySmoothSleep(CommandSourceStack source) {
+        var cfg = OutboundConfig.get();
+        source.sendSuccess(() -> Component.literal("\u00a76[Outbound] Smooth sleep: " + (cfg.enableSmoothSleep ? "\u00a7aENABLED" : "\u00a7cDISABLED")
+                + "\u00a76 (speed " + cfg.smoothSleepMinSpeed + "x - " + cfg.smoothSleepMaxSpeed + "x, ramp-up " + cfg.smoothSleepRampTicks + " ticks)"), false);
+        return 1;
+    }
+
+    private static int executeSetSmoothSleep(CommandSourceStack source, boolean enabled) {
+        OutboundConfig.get().enableSmoothSleep = enabled;
+        OutboundConfig.save();
+        source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set smooth sleep to: " + enabled + (enabled ? " (\u00a7aENABLED\u00a7r)" : " (\u00a7cDISABLED\u00a7r)")), true);
+        return 1;
+    }
+
+    private static int executeSetSmoothSleepValue(CommandSourceStack source, String name, int value) {
+        var cfg = OutboundConfig.get();
+        switch (name) {
+            case "minSpeed" -> cfg.smoothSleepMinSpeed = value;
+            case "maxSpeed" -> cfg.smoothSleepMaxSpeed = value;
+            default -> cfg.smoothSleepRampTicks = value;
+        }
+        OutboundConfig.save();
+        source.sendSuccess(() -> Component.literal("\u00a7a[Outbound] Set smooth sleep " + name + " to: " + value), true);
         return 1;
     }
 }

@@ -61,6 +61,13 @@ public class OutboundConfig {
     public boolean enableXpBottling = false;
     public int xpBottlingCost = 14;
     public boolean enableNetheriteNoBreak = true;
+    public boolean enableSmoothSleep = true;
+    /** Clock speed (1 = vanilla) with one required sleeper. */
+    public int smoothSleepMinSpeed = 40;
+    /** Clock speed (1 = vanilla) once the vanilla sleep percentage is asleep. */
+    public int smoothSleepMaxSpeed = 200;
+    /** Ticks until the full speed is reached. */
+    public int smoothSleepRampTicks = 20;
 
     // Debugging
     public boolean debugLogging = false;

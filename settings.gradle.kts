@@ -14,9 +14,9 @@ plugins {
 stonecutter {
     create(rootProject) {
         // Every supported Minecraft version. Per-version dependencies live in versions/<version>/gradle.properties.
-        versions("26.3", "26.4")
+        versions("26.3", "26.4.1")
         // The version the sources in git are written for. Switch back to it before committing.
-        vcsVersion = "26.4"
+        vcsVersion = "26.4.1"
     }
 }
 

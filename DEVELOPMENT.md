@@ -1,7 +1,7 @@
 # Entwicklung: mehrere Minecraft-Versionen
 
 Outbound baut alle unterstützten Minecraft-Versionen aus **einem** Quellbaum, mit [Stonecutter](https://stonecutter.kikugie.dev/).
-Jede Version ist ein eigenes Gradle-Unterprojekt (`:26.3`, `:26.4`, …) und erzeugt ihr eigenes Jar `outbound-<mod>+<mc>.jar`.
+Jede Version ist ein eigenes Gradle-Unterprojekt (`:26.3`, `:26.4.1`, …) und erzeugt ihr eigenes Jar `outbound-<mod>+<mc>.jar`.
 
 ## Aufbau
 
@@ -48,9 +48,9 @@ Regeln:
 
 ```bash
 ./gradlew build                 # alle Versionen bauen + Unit-Tests
-./gradlew :26.4:build           # nur eine Version
+./gradlew :26.4.1:build           # nur eine Version
 ./gradlew buildAndCollect       # alle Jars nach build/libs/ (macht auch der Release-Workflow)
-scripts/smoke-test.sh 26.4      # headless Server starten, Mixin-Fehler und ungeladene Mixin-Ziele melden
+scripts/smoke-test.sh 26.4.1.1 # headless Server starten, Mixin-Fehler und ungeladene Mixin-Ziele melden
 ```
 
 `outbound.mixins.json` hat `"required": true` und `defaultRequire: 1`. Ein Mixin, das nicht mehr passt, **crasht** deshalb beim Laden seiner Zielklasse, statt still nichts zu tun. Der Smoke-Test listet die Ziele auf, die ohne Spieler nicht geladen werden. Diese im Bytecode prüfen, z. B.:
